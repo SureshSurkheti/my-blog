@@ -82,6 +82,11 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # Sets the nonce before any view runs, and the headers on the way out.
+    "blog.security.SecurityHeadersMiddleware",
+    # After AuthenticationMiddleware, so it can see whether the sign-in it is
+    # watching actually succeeded.
+    "blog.security.AdminLoginThrottleMiddleware",
     # Last, so it sees the finished response and never delays it. It also
     # needs AuthenticationMiddleware above it to skip the owner's own reads.
     "blog.analytics.AnalyticsMiddleware",
@@ -224,6 +229,10 @@ BLOG_SETTINGS = {
     # links, which are public already. Deliberately not defaulted to the
     # author record's address: that one is private, and a page is not.
     "contact_email": env("BLOG_CONTACT_EMAIL", default=""),
+    # Failed admin sign-ins allowed from one address before it is turned away.
+    # 0 switches the limit off.
+    "login_attempt_limit": env.int("BLOG_LOGIN_ATTEMPT_LIMIT", default=8),
+    "login_attempt_window": env.int("BLOG_LOGIN_ATTEMPT_WINDOW", default=900),
     "seo_title": env(
         "BLOG_SEO_TITLE",
         default="Suresh Surkheti's Blog — Travel writing from Kyushu, Japan",

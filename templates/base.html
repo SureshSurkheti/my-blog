@@ -13,7 +13,7 @@
     It only acts on an explicit choice. With nothing stored, the attribute
     stays absent and the CSS follows the operating system on its own.
     {% endcomment %}
-    <script>
+    <script nonce="{{ csp_nonce }}">
       (function () {
         try {
           var saved = localStorage.getItem("theme");

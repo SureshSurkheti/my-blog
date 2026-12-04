@@ -37,6 +37,9 @@ def blog_settings(request):
         # which is the ones that draw post cards. Every other page pays
         # nothing for it.
         "new_post_id": SimpleLazyObject(_new_post_id),
+        # The one inline script in the head carries this, so the policy can
+        # refuse every other inline script.
+        "csp_nonce": getattr(request, "csp_nonce", ""),
         # A default so every page carries complete tags; views that know more
         # about the page pass their own `seo` and shadow this.
         "seo": seo.build(request),
