@@ -366,3 +366,29 @@ class CountryTests(TestCase):
                         HTTP_CF_IPCOUNTRY="not-a-country")
 
         self.assertEqual(self.countries(), [])
+
+
+class StatsDiscoverabilityTests(TestCase):
+    """The owner has to be able to find a page that 404s when signed out.
+
+    Returning 404 rather than redirecting to the login form is deliberate —
+    a redirect confirms the page exists — but it leaves the owner unable to
+    tell a wrong address from a missing session. The admin carries the link.
+    """
+
+    def test_a_signed_in_owner_is_given_the_link(self):
+        staff = get_user_model().objects.create_user(
+            "suresh", password="x", is_staff=True, is_superuser=True
+        )
+        self.client.force_login(staff)
+
+        response = self.client.get(reverse("admin:index"))
+
+        self.assertContains(response, reverse("stats"))
+
+    def test_the_login_page_does_not_advertise_it(self):
+        # Anyone can reach the admin login form; it must not hint that the
+        # stats page is there.
+        response = self.client.get(reverse("admin:login"))
+
+        self.assertNotContains(response, reverse("stats"))

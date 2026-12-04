@@ -1,0 +1,38 @@
+{% extends "admin/base.html" %}
+
+{% comment %}
+Django's own base_site.html, with one addition: a link to /stats.
+
+The stats page 404s for anyone who is not staff, deliberately — a redirect to
+the login form would confirm to a stranger that the page is there. The cost of
+that choice is that the owner, not yet signed in, also sees a 404 and has no
+way to tell "wrong address" from "not logged in". Putting the link here solves
+it: once you are signed in, it is in front of you, and the page stays
+invisible to everyone else.
+{% endcomment %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}">{{ site_header|default:_('Django administration') }}</a></div>
+{% if user.is_anonymous %}
+  {% include "admin/color_theme_toggle.html" %}
+{% endif %}
+{% endblock %}
+
+{% block nav-global %}
+{% if user.is_active and user.is_staff %}
+<a href="{% url 'stats' %}" class="blog-admin-link">Stats</a>
+<a href="{% url 'starting-page' %}" class="blog-admin-link">View site</a>
+{% endif %}
+{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  .blog-admin-link {
+    margin-left: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+</style>
+{% endblock %}
