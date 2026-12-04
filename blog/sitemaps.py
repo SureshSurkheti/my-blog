@@ -11,7 +11,17 @@ class StaticViewSitemap(Sitemap):
     priority = 1.0
 
     def items(self):
-        return ["starting-page", "posts-page"]
+        # /credits and /stats are deliberately absent: one is a legal notice,
+        # the other is the owner's own numbers. These three are ordinary
+        # pages, and /about is the page a search for the author's name
+        # should be able to land on.
+        return [
+            "starting-page",
+            "posts-page",
+            "about-page",
+            "contact-page",
+            "privacy-page",
+        ]
 
     def location(self, item):
         return reverse(item)

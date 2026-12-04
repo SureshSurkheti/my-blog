@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}About · {{ author_site.name|default:blog.title }}{% endblock %}
+
+{% block content %}
+<section class="page-copy">
+  <h1>About</h1>
+
+  <p>
+    I'm Suresh Surkheti. I'm from Nepal, I live in Oita on the east coast of
+    Kyushu, and I've worked as a software engineer in Japan since 2022 — the
+    last three years at an IT company here.
+  </p>
+
+  <p>
+    This blog is about the places I go. Japan puts an onsen town, a mountain
+    trail and a quiet shrine within a few hours of each other, and I'd rather
+    see those places than read about them.
+  </p>
+
+  <h2>What you'll find here</h2>
+
+  <p>
+    Mostly Kyushu, and increasingly the parts of Oita that nobody writes about
+    in English — a small shrine festival at a port, a city beach you can cycle
+    to, the ferry that leaves at the same time every evening. The famous places
+    are well covered by people who got there first. The ones on my doorstep
+    are not.
+  </p>
+
+  <p>Some of it is about code, most of it not.</p>
+
+  <h2>Elsewhere</h2>
+
+  <ul class="page-copy__links">
+    {% if author_site.url %}
+    <li>
+      My work as a software engineer:
+      <a href="{{ author_site.url }}" target="_blank" rel="me noopener">{{ author_site.url|cut:"https://" }}<span class="visually-hidden"> (opens in a new tab)</span></a>
+    </li>
+    {% endif %}
+    {% for link in social_links %}
+    <li>
+      {{ link.name }}:
+      <a href="{{ link.url }}" target="_blank" rel="me noopener">{{ link.url|cut:"https://" }}<span class="visually-hidden"> (opens in a new tab)</span></a>
+    </li>
+    {% endfor %}
+  </ul>
+
+  <p><a href="{% url 'contact-page' %}">Get in touch &rarr;</a></p>
+</section>
+{% endblock %}

@@ -15,6 +15,9 @@ urlpatterns = [
     ),
     path("search", views.SearchView.as_view(), name="search-page"),
     path("read-later", views.ReadLaterView.as_view(), name="read-later"),
+    path("about", views.AboutPageView.as_view(), name="about-page"),
+    path("contact", views.ContactPageView.as_view(), name="contact-page"),
+    path("privacy", views.PrivacyPageView.as_view(), name="privacy-page"),
     path("credits", views.PhotoCreditsView.as_view(), name="photo-credits"),
     # Staff only, noindex, and disallowed in robots.txt: readership numbers
     # are the owner's business, not a page of the blog.

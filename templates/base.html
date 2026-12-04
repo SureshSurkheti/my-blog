@@ -165,10 +165,16 @@
       been replaced with the owner's own, at which point the page empties out
       by itself.
       {% endcomment %}
-      <p>
-        &copy; {% now "Y" %} {{ blog.title }}<span class="site-footer__sep"
-        aria-hidden="true">·</span><a href="{% url 'photo-credits' %}">Photo credits</a>
-      </p>
+      <nav class="site-footer__links" aria-label="Site information">
+        <a href="{% url 'about-page' %}">About</a>
+        <span class="site-footer__sep" aria-hidden="true">·</span>
+        <a href="{% url 'contact-page' %}">Contact</a>
+        <span class="site-footer__sep" aria-hidden="true">·</span>
+        <a href="{% url 'privacy-page' %}">Privacy</a>
+        <span class="site-footer__sep" aria-hidden="true">·</span>
+        <a href="{% url 'photo-credits' %}">Photo credits</a>
+      </nav>
+      <p>&copy; {% now "Y" %} {{ blog.title }}</p>
       {% comment %}
       The feeds are deliberately not linked here: "RSS" means nothing to
       most readers. They stay discoverable through the <link rel="alternate">

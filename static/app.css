@@ -1862,3 +1862,60 @@ body.lightbox-open {
   font-variant-numeric: tabular-nums;
   color: var(--text);
 }
+
+/* --------------------------------------------------------------------------
+   About, contact and privacy. Reading pages, not posts: one column, generous
+   measure, nothing competing with the words.
+   -------------------------------------------------------------------------- */
+.page-copy {
+  width: calc(100% - (2 * var(--gutter)));
+  max-width: 46rem;
+  margin: 2rem auto 3rem auto;
+  padding: 2rem var(--gutter) 2.5rem var(--gutter);
+  background-color: var(--surface);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px var(--shadow);
+  font-size: 1.04rem;
+  line-height: 1.75;
+}
+
+.page-copy h1 {
+  margin: 0 0 1.25rem 0;
+  color: var(--text);
+}
+
+.page-copy h2 {
+  margin: 2rem 0 0.6rem 0;
+  font-size: 1.15rem;
+  color: var(--text);
+}
+
+.page-copy p,
+.page-copy li {
+  color: var(--text-soft);
+}
+
+.page-copy a {
+  color: var(--accent);
+}
+
+.page-copy ul {
+  padding-left: 1.25rem;
+}
+
+.page-copy li {
+  margin-bottom: 0.5rem;
+}
+
+.page-copy__links {
+  list-style: none;
+  padding-left: 0;
+}
+
+/* The information links above the copyright line. A nav, not a paragraph:
+   four destinations is a navigation block, and naming it lets a screen
+   reader skip past it. */
+.site-footer__links {
+  margin-bottom: 0.6rem;
+  font-size: 0.9rem;
+}

@@ -220,6 +220,10 @@ BLOG_SETTINGS = {
     # rather than to a schedule; a shorter window would leave it dark for most
     # of the year and look broken.
     "new_badge_days": env.int("BLOG_NEW_BADGE_DAYS", default=90),
+    # Shown on /contact when set. Left empty the page falls back to the social
+    # links, which are public already. Deliberately not defaulted to the
+    # author record's address: that one is private, and a page is not.
+    "contact_email": env("BLOG_CONTACT_EMAIL", default=""),
     "seo_title": env(
         "BLOG_SEO_TITLE",
         default="Suresh Surkheti's Blog — Travel writing from Kyushu, Japan",

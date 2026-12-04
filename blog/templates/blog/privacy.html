@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Privacy · {{ author_site.name|default:blog.title }}{% endblock %}
+
+{% comment %}
+Every claim on this page describes what the code actually does. If the site
+starts doing something else — an advertising script, an embedded video, a
+newsletter — this page has to change in the same commit.
+{% endcomment %}
+
+{% block content %}
+<section class="page-copy">
+  <h1>Privacy</h1>
+
+  <p>
+    This is a personal blog. It is not a business, it does not sell anything,
+    and it has no interest in who you are.
+  </p>
+
+  <h2>There is no tracking script</h2>
+
+  <p>
+    No Google Analytics, no Facebook pixel, no advertising network, no
+    third-party tag of any kind. Nothing on this site follows you to another
+    one.
+  </p>
+
+  <h2>What is counted</h2>
+
+  <p>
+    I count page views on the server so I know which posts people read. For
+    each page, each day, there is one number. Alongside it I record the
+    hostname of the site a visit came from — <em>google.com</em>, for example,
+    never the full address you arrived by — the country code the host provides,
+    and whether the page was opened on a phone, a tablet or a computer.
+  </p>
+
+  <p>
+    <strong>No IP address is stored, and nothing identifies a person or a
+    device.</strong> Ten views are ten views whether that is ten people or one
+    person reloading, and I have no way of telling the difference.
+  </p>
+
+  <h2>Cookies</h2>
+
+  <p>There is no cookie banner because there is almost nothing to consent to.</p>
+
+  <ul>
+    <li>
+      <strong>Saving a post for later</strong> keeps a list of post numbers in
+      a session on this site. It is how the Saved page knows what to show.
+      Clear your browser data and it is gone.
+    </li>
+    <li>
+      <strong>Leaving a comment</strong> uses a security token to check the
+      form came from this site rather than somewhere else.
+    </li>
+    <li>
+      <strong>Choosing light or dark</strong> is remembered in your own browser
+      and never sent anywhere.
+    </li>
+  </ul>
+
+  <h2>If you leave a comment</h2>
+
+  <p>
+    Your name, your email address and what you wrote are stored. Your name and
+    comment appear on the page once I have read them. <strong>Your email
+    address is never published</strong> — it is only there so I can reply. Ask
+    me to delete a comment and I will.
+  </p>
+
+  <h2>Where things are kept</h2>
+
+  <p>
+    The site runs on Render, the database is Neon, and the photographs are
+    served by Cloudinary. Those companies see the ordinary traffic any web host
+    sees. The fonts are served from this site, so no font provider sees your
+    visit either.
+  </p>
+
+  <h2>Changes</h2>
+
+  <p>
+    If this blog ever starts carrying ads or affiliate links, this page will
+    say so before it happens.
+  </p>
+
+  <p>
+    Questions: <a href="{% url 'contact-page' %}">get in touch</a>.
+  </p>
+</section>
+{% endblock %}

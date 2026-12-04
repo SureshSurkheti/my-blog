@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Contact · {{ author_site.name|default:blog.title }}{% endblock %}
+
+{% block content %}
+<section class="page-copy">
+  <h1>Contact</h1>
+
+  <p>
+    Corrections are especially welcome. If I've got an opening time, a price or
+    a station wrong, tell me — I'd rather fix it than leave someone standing at
+    a closed gate.
+  </p>
+
+  {% if blog.contact_email %}
+  <p>
+    Email:
+    <a href="mailto:{{ blog.contact_email }}">{{ blog.contact_email }}</a>
+  </p>
+  {% endif %}
+
+  <ul class="page-copy__links">
+    {% for link in social_links %}
+    <li>
+      {{ link.name }}:
+      <a href="{{ link.url }}" target="_blank" rel="me noopener">{{ link.url|cut:"https://" }}<span class="visually-hidden"> (opens in a new tab)</span></a>
+    </li>
+    {% endfor %}
+    {% if author_site.url %}
+    <li>
+      My portfolio, which has my professional contact details:
+      <a href="{{ author_site.url }}" target="_blank" rel="me noopener">{{ author_site.url|cut:"https://" }}<span class="visually-hidden"> (opens in a new tab)</span></a>
+    </li>
+    {% endif %}
+  </ul>
+
+  <p>
+    You can also leave a comment on any post. Comments are read before they
+    appear, so yours won't show up straight away.
+  </p>
+</section>
+{% endblock %}

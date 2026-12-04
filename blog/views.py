@@ -381,3 +381,47 @@ class StatsView(View):
                 noindex=True,
             ),
         })
+
+
+class StaticPageView(View):
+    """The pages a site is expected to have: about, contact, privacy.
+
+    Plain templates rather than database rows. They change once a year, they
+    are not posts, and putting them in the admin would mean the privacy
+    notice could drift from what the code actually does.
+    """
+
+    template_name = None
+    page_title = ""
+    page_description = ""
+
+    def get(self, request):
+        return render(request, self.template_name, {
+            "seo": seo.build(
+                request, title=self.page_title, description=self.page_description
+            ),
+        })
+
+
+class AboutPageView(StaticPageView):
+    template_name = "blog/about.html"
+    page_title = "About"
+    page_description = (
+        "Suresh Surkheti — a software engineer from Nepal living in Oita, "
+        "Japan, writing about the places he visits in Kyushu."
+    )
+
+
+class ContactPageView(StaticPageView):
+    template_name = "blog/contact.html"
+    page_title = "Contact"
+    page_description = "How to reach Suresh Surkheti about this blog."
+
+
+class PrivacyPageView(StaticPageView):
+    template_name = "blog/privacy.html"
+    page_title = "Privacy"
+    page_description = (
+        "What this blog stores, what it does not, and why there is no cookie "
+        "banner."
+    )
