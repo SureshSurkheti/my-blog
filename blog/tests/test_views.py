@@ -82,7 +82,10 @@ class AllPostsTests(TestCase):
 
         # select_related/prefetch_related keep this flat as posts are added:
         # count, tag sidebar, the page of posts, and one prefetch for tags.
-        with self.assertNumQueries(4):
+        # Five, not four: the card template asks which post is the newest so
+        # it can mark it, and that is one extra query however many cards the
+        # page draws.
+        with self.assertNumQueries(5):
             self.client.get(reverse("posts-page"))
 
 

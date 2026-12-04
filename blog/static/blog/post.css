@@ -1,4 +1,6 @@
 .post {
+  /* The badge hangs off the top corner, so the card is its frame. */
+  position: relative;
   display: flex;
   flex-direction: column;
   /* Fill the grid column. Without this the card shrinks to fit its text, so a
@@ -97,4 +99,42 @@
 .post a:hover .post__more span,
 .post a:focus-visible .post__more span {
   transform: translateX(3px);
+}
+
+
+/* --------------------------------------------------------------------------
+   The "New" badge on the most recent post.
+
+   Sits above the picture rather than on it: a label over a photograph has to
+   survive whatever is underneath, and no single colour survives every
+   photograph. Over the corner, on the brand pink, it is readable on all of
+   them.
+   -------------------------------------------------------------------------- */
+.post__badge {
+  position: absolute;
+  top: -0.5rem;
+  right: -0.5rem;
+  z-index: 2;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  /* --pink-deep, not --pink: white on the lighter pink measures 3.84:1, and
+     bold 12px text is not "large text", so it needs 4.5:1. This clears it at
+     5.8:1 and is the same saturated pink, only a shade down. */
+  background-color: var(--pink-deep);
+  color: white;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  /* Lifts it off a pale card and off a dark one alike. */
+  box-shadow: 0 2px 6px var(--shadow);
+  pointer-events: none;
+}
+
+@media (max-width: 48rem) {
+  .post__badge {
+    top: -0.35rem;
+    right: -0.35rem;
+    font-size: 0.72rem;
+  }
 }

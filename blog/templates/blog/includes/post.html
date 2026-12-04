@@ -1,6 +1,19 @@
 {% load blog_extras %}
 <li>
   <article class="post">
+    {% comment %}
+    Inside the card but outside the anchor, so a screen reader announces the
+    link as the post's title rather than "New Walking Among Old Trees". The
+    word is repeated for assistive technology in a way that reads as a
+    sentence, because "New" alone, floating beside a heading, means nothing
+    when you cannot see where it sits.
+    {% endcomment %}
+    {% if post.id == new_post_id %}
+    <span class="post__badge">
+      <span aria-hidden="true">New</span>
+      <span class="visually-hidden">Newest post</span>
+    </span>
+    {% endif %}
     <a href="{{ post.get_absolute_url }}">
       {% if post.image %}
       {% srcset post.image as card_srcset %}

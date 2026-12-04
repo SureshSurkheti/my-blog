@@ -215,6 +215,11 @@ BLOG_SETTINGS = {
     # not to truncate on a phone; this has to contain the words someone would
     # actually type. "Suresh's Blog" contains neither "Surkheti" nor "travel",
     # so a search for either had nothing here to match.
+    # How long the newest post keeps its "New" badge. 0 turns the badge off.
+    # Ninety days suits a blog that is written when there is something to say,
+    # rather than to a schedule; a shorter window would leave it dark for most
+    # of the year and look broken.
+    "new_badge_days": env.int("BLOG_NEW_BADGE_DAYS", default=90),
     "seo_title": env(
         "BLOG_SEO_TITLE",
         default="Suresh Surkheti's Blog — Travel writing from Kyushu, Japan",
