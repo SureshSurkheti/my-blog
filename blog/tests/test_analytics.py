@@ -10,6 +10,12 @@ from blog.models import DailyCount
 from .factories import make_post
 
 HUMAN = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131"
+# What a browser actually asks for. The test client sends no Accept header at
+# all, so without this every "a person read a page" test would be testing a
+# request no browser makes — and every bot test would pass because of the
+# missing header rather than because of the user agent it is checking.
+ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,*/*;q=0.8"
+BROWSER = {"HTTP_USER_AGENT": HUMAN, "HTTP_ACCEPT": ACCEPT}
 
 
 class CountingTests(TestCase):
@@ -22,7 +28,7 @@ class CountingTests(TestCase):
         return row.views if row else 0
 
     def test_a_page_view_is_counted(self):
-        self.client.get(self.url, HTTP_USER_AGENT=HUMAN)
+        self.client.get(self.url, **BROWSER)
 
         self.assertEqual(self.views_of(self.url), 1)
 
@@ -30,19 +36,19 @@ class CountingTests(TestCase):
         # One row per page per day is the whole storage design; a row per
         # visit would grow without limit.
         for _ in range(3):
-            self.client.get(self.url, HTTP_USER_AGENT=HUMAN)
+            self.client.get(self.url, **BROWSER)
 
         self.assertEqual(self.views_of(self.url), 3)
         self.assertEqual(DailyCount.objects.filter(kind=DailyCount.PAGE).count(), 1)
 
     def test_the_uptime_pinger_is_not_the_most_popular_page(self):
-        self.client.get("/", HTTP_USER_AGENT="keep-awake-worker")
-        self.client.get("/", HTTP_USER_AGENT="UptimeRobot/2.0")
+        self.client.get("/", HTTP_ACCEPT=ACCEPT, HTTP_USER_AGENT="keep-awake-worker")
+        self.client.get("/", HTTP_ACCEPT=ACCEPT, HTTP_USER_AGENT="UptimeRobot/2.0")
 
         self.assertEqual(self.views_of("/"), 0)
 
     def test_search_engines_are_not_counted_as_readers(self):
-        self.client.get(self.url, HTTP_USER_AGENT="Googlebot/2.1 (+http://google.com/bot)")
+        self.client.get(self.url, HTTP_ACCEPT=ACCEPT, HTTP_USER_AGENT="Googlebot/2.1 (+http://google.com/bot)")
 
         self.assertEqual(self.views_of(self.url), 0)
 
@@ -57,25 +63,25 @@ class CountingTests(TestCase):
         )
         self.client.force_login(staff)
 
-        self.client.get(self.url, HTTP_USER_AGENT=HUMAN)
+        self.client.get(self.url, **BROWSER)
 
         self.assertEqual(self.views_of(self.url), 0)
 
     def test_a_missing_page_is_not_counted(self):
-        self.client.get("/posts/not-a-real-post", HTTP_USER_AGENT=HUMAN)
+        self.client.get("/posts/not-a-real-post", **BROWSER)
 
         self.assertEqual(DailyCount.objects.count(), 0)
 
     def test_assets_and_machine_endpoints_are_not_counted(self):
         for path in ("/robots.txt", "/sitemap.xml", "/feed/rss"):
             with self.subTest(path=path):
-                self.client.get(path, HTTP_USER_AGENT=HUMAN)
+                self.client.get(path, **BROWSER)
 
         self.assertEqual(DailyCount.objects.filter(kind=DailyCount.PAGE).count(), 0)
 
     def test_a_post_request_is_not_counted(self):
         self.client.post(reverse("read-later"), {"post_id": self.post.id},
-                         HTTP_USER_AGENT=HUMAN)
+                         **BROWSER)
 
         self.assertEqual(DailyCount.objects.count(), 0)
 
@@ -91,7 +97,7 @@ class ReferrerTests(TestCase):
         )
 
     def test_the_sending_site_is_recorded(self):
-        self.client.get(self.url, HTTP_USER_AGENT=HUMAN,
+        self.client.get(self.url, **BROWSER,
                         HTTP_REFERER="https://www.google.com/search?q=beppu+onsen")
 
         self.assertEqual(self.hosts(), ["www.google.com"])
@@ -99,20 +105,20 @@ class ReferrerTests(TestCase):
     def test_only_the_host_is_kept(self):
         # The full URL can carry search terms and session ids. None of that is
         # needed to know that Google sent someone.
-        self.client.get(self.url, HTTP_USER_AGENT=HUMAN,
+        self.client.get(self.url, **BROWSER,
                         HTTP_REFERER="https://x.com/path?token=secret-value")
 
         self.assertNotIn("secret-value", str(self.hosts()))
         self.assertEqual(self.hosts(), ["x.com"])
 
     def test_moving_around_the_site_is_not_a_referral(self):
-        self.client.get(self.url, HTTP_USER_AGENT=HUMAN,
+        self.client.get(self.url, **BROWSER,
                         HTTP_REFERER="https://blog.sureshsurkheti.com/posts")
 
         self.assertEqual(self.hosts(), [])
 
     def test_a_direct_visit_records_no_referrer(self):
-        self.client.get(self.url, HTTP_USER_AGENT=HUMAN)
+        self.client.get(self.url, **BROWSER)
 
         self.assertEqual(self.hosts(), [])
 
@@ -132,7 +138,7 @@ class StatsPageTests(TestCase):
         self.assertEqual(self.client.get(reverse("stats")).status_code, 404)
 
     def test_the_owner_sees_the_numbers(self):
-        self.client.get(self.post.get_absolute_url(), HTTP_USER_AGENT=HUMAN)
+        self.client.get(self.post.get_absolute_url(), **BROWSER)
         staff = get_user_model().objects.create_user("suresh", password="x", is_staff=True)
         self.client.force_login(staff)
 
@@ -161,7 +167,7 @@ class ResilienceTests(TestCase):
 
         post = make_post("Beppu", slug="beppu")
         with mock.patch("blog.analytics.record", side_effect=RuntimeError("boom")):
-            response = self.client.get(post.get_absolute_url(), HTTP_USER_AGENT=HUMAN)
+            response = self.client.get(post.get_absolute_url(), **BROWSER)
 
         self.assertEqual(response.status_code, 200)
 
@@ -172,7 +178,7 @@ class StorageShapeTests(TestCase):
         second = make_post("Two", slug="two")
 
         for url in (first.get_absolute_url(), second.get_absolute_url()):
-            self.client.get(url, HTTP_USER_AGENT=HUMAN)
+            self.client.get(url, **BROWSER)
 
         self.assertEqual(DailyCount.objects.filter(kind=DailyCount.PAGE).count(), 2)
 
@@ -201,7 +207,7 @@ class CostTests(TestCase):
         from django.test.utils import CaptureQueriesContext
 
         with CaptureQueriesContext(connection) as captured:
-            self.client.get(self.url, HTTP_USER_AGENT=HUMAN, **extra)
+            self.client.get(self.url, **BROWSER, **extra)
         return [q["sql"] for q in captured]
 
     def _counting(self, **extra):
@@ -238,7 +244,7 @@ class CostTests(TestCase):
         from django.test.utils import CaptureQueriesContext
 
         with CaptureQueriesContext(connection) as captured:
-            self.client.get(self.url, HTTP_USER_AGENT="UptimeRobot/2.0")
+            self.client.get(self.url, HTTP_ACCEPT=ACCEPT, HTTP_USER_AGENT="UptimeRobot/2.0")
 
         self.assertEqual(
             [q for q in captured.captured_queries if "dailycount" in q["sql"].lower()], []
@@ -303,31 +309,31 @@ class DeviceTests(TestCase):
 
     def test_an_iphone_is_a_phone(self):
         self.client.get(self.post.get_absolute_url(),
-                        HTTP_USER_AGENT="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Mobile/15E148")
+                        HTTP_ACCEPT=ACCEPT, HTTP_USER_AGENT="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Mobile/15E148")
 
         self.assertEqual(self.device(), "mobile")
 
     def test_an_android_phone_is_a_phone(self):
         self.client.get(self.post.get_absolute_url(),
-                        HTTP_USER_AGENT="Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari")
+                        HTTP_ACCEPT=ACCEPT, HTTP_USER_AGENT="Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari")
 
         self.assertEqual(self.device(), "mobile")
 
     def test_an_ipad_is_a_tablet(self):
         self.client.get(self.post.get_absolute_url(),
-                        HTTP_USER_AGENT="Mozilla/5.0 (iPad; CPU OS 17_0) AppleWebKit/605")
+                        HTTP_ACCEPT=ACCEPT, HTTP_USER_AGENT="Mozilla/5.0 (iPad; CPU OS 17_0) AppleWebKit/605")
 
         self.assertEqual(self.device(), "tablet")
 
     def test_an_android_tablet_is_a_tablet(self):
         # Android without "Mobile" in the agent is the convention for tablets.
         self.client.get(self.post.get_absolute_url(),
-                        HTTP_USER_AGENT="Mozilla/5.0 (Linux; Android 14; Tab S9) Safari")
+                        HTTP_ACCEPT=ACCEPT, HTTP_USER_AGENT="Mozilla/5.0 (Linux; Android 14; Tab S9) Safari")
 
         self.assertEqual(self.device(), "tablet")
 
     def test_a_laptop_is_a_desktop(self):
-        self.client.get(self.post.get_absolute_url(), HTTP_USER_AGENT=HUMAN)
+        self.client.get(self.post.get_absolute_url(), **BROWSER)
 
         self.assertEqual(self.device(), "desktop")
 
@@ -342,27 +348,27 @@ class CountryTests(TestCase):
         )
 
     def test_the_header_is_recorded_when_the_host_sends_it(self):
-        self.client.get(self.post.get_absolute_url(), HTTP_USER_AGENT=HUMAN,
+        self.client.get(self.post.get_absolute_url(), **BROWSER,
                         HTTP_CF_IPCOUNTRY="jp")
 
         self.assertEqual(self.countries(), ["JP"])
 
     def test_no_header_simply_means_no_country(self):
         # Whether it arrives is the host's choice; its absence is not an error.
-        self.client.get(self.post.get_absolute_url(), HTTP_USER_AGENT=HUMAN)
+        self.client.get(self.post.get_absolute_url(), **BROWSER)
 
         self.assertEqual(self.countries(), [])
 
     def test_cloudflare_s_unknown_and_tor_markers_are_ignored(self):
         for code in ("XX", "T1"):
             with self.subTest(code=code):
-                self.client.get(self.post.get_absolute_url(), HTTP_USER_AGENT=HUMAN,
+                self.client.get(self.post.get_absolute_url(), **BROWSER,
                                 HTTP_CF_IPCOUNTRY=code)
 
         self.assertEqual(self.countries(), [])
 
     def test_a_malformed_code_is_ignored(self):
-        self.client.get(self.post.get_absolute_url(), HTTP_USER_AGENT=HUMAN,
+        self.client.get(self.post.get_absolute_url(), **BROWSER,
                         HTTP_CF_IPCOUNTRY="not-a-country")
 
         self.assertEqual(self.countries(), [])
@@ -416,3 +422,75 @@ class StatsDiscoverabilityTests(TestCase):
 
         self.assertContains(response, "Posts")
         self.assertContains(response, "Comments")
+
+
+class AcceptHeaderTests(TestCase):
+    """A browser asking for a page says so; a scraper usually does not.
+
+    Plenty of scrapers now copy a Chrome user agent, so the user-agent list
+    alone stopped being enough. They still tend to send "*/*", because they
+    are fetching bytes rather than rendering a page.
+    """
+
+    def setUp(self):
+        self.post = make_post("Beppu", slug="beppu")
+
+    def counted(self):
+        return DailyCount.objects.filter(kind=DailyCount.PAGE).exists()
+
+    def test_a_browser_asking_for_html_is_counted(self):
+        self.client.get(self.post.get_absolute_url(), **BROWSER)
+
+        self.assertTrue(self.counted())
+
+    def test_a_chrome_user_agent_asking_for_anything_is_not(self):
+        self.client.get(self.post.get_absolute_url(),
+                        HTTP_USER_AGENT=HUMAN, HTTP_ACCEPT="*/*")
+
+        self.assertFalse(self.counted())
+
+    def test_a_missing_accept_header_is_not(self):
+        self.client.get(self.post.get_absolute_url(), HTTP_USER_AGENT=HUMAN)
+
+        self.assertFalse(self.counted())
+
+
+class WiderBotFilterTests(TestCase):
+    """The agents added after the first month of real numbers."""
+
+    def setUp(self):
+        self.post = make_post("Beppu", slug="beppu")
+
+    def counted(self):
+        return DailyCount.objects.filter(kind=DailyCount.PAGE).exists()
+
+    def test_link_preview_fetchers_are_not_readers(self):
+        # These fetch a page when somebody pastes the link into a chat.
+        for agent in ("facebookexternalhit/1.1", "WhatsApp/2.23", "Embedly/0.2"):
+            with self.subTest(agent=agent):
+                DailyCount.objects.all().delete()
+                self.client.get(self.post.get_absolute_url(),
+                                HTTP_ACCEPT=ACCEPT, HTTP_USER_AGENT=agent)
+                self.assertFalse(self.counted())
+
+    def test_http_libraries_are_not_readers(self):
+        for agent in ("axios/1.6.0", "okhttp/4.9", "node-fetch/3", "Scrapy/2.11"):
+            with self.subTest(agent=agent):
+                DailyCount.objects.all().delete()
+                self.client.get(self.post.get_absolute_url(),
+                                HTTP_ACCEPT=ACCEPT, HTTP_USER_AGENT=agent)
+                self.assertFalse(self.counted())
+
+    def test_auditing_tools_are_not_readers(self):
+        for agent in ("Chrome-Lighthouse", "GTmetrix", "Playwright/1.4"):
+            with self.subTest(agent=agent):
+                DailyCount.objects.all().delete()
+                self.client.get(self.post.get_absolute_url(),
+                                HTTP_ACCEPT=ACCEPT, HTTP_USER_AGENT=agent)
+                self.assertFalse(self.counted())
+
+    def test_a_real_browser_still_gets_through_all_of_it(self):
+        # The point of a filter is what it lets past.
+        self.client.get(self.post.get_absolute_url(), **BROWSER)
+
+        self.assertTrue(self.counted())

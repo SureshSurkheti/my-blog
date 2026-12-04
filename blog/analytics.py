@@ -37,22 +37,75 @@ IGNORED_PREFIXES = (
 )
 
 # The keep-alive pings would otherwise be the most popular page on the site.
+# The rest are HTTP libraries, uptime services, link-preview fetchers and
+# performance tools — none of them anybody reading.
+#
+# This list earns its keep: the first month of real numbers was a third
+# homepage hits, had no referrer at all, and came mostly from the largest
+# datacentre regions, which is the shape of automated traffic rather than of
+# people.
 IGNORED_AGENTS = (
+    # Keeping the site awake
     "keep-awake-worker",
     "uptimerobot",
     "pingdom",
     "better uptime",
     "betteruptime",
+    "statuscake",
+    "site24x7",
+    "uptime-kuma",
+    # HTTP libraries and scrapers
     "curl/",
     "wget",
     "python-requests",
     "go-http-client",
+    "node-fetch",
+    "axios",
+    "okhttp",
+    "java/",
+    "libwww",
+    "httpclient",
+    "scrapy",
+    "guzzle",
+    "postman",
+    # Headless browsers and auditing tools
     "headlesschrome",
+    "phantomjs",
+    "puppeteer",
+    "playwright",
+    "lighthouse",
+    "gtmetrix",
+    "pagespeed",
+    # Link previews. These fetch a page when somebody pastes a link into a
+    # chat; useful, but not a reader.
+    "facebookexternalhit",
+    "whatsapp",
+    "embedly",
+    "iframely",
+    "skypeuripreview",
+    "vkshare",
+    "quora link preview",
+    # Scanners
+    "zgrab",
+    "masscan",
+    "censys",
+    "expanse",
 )
 
 # Search engines are not readers either, but they are worth separating from
-# the noise above rather than pretending they do not exist.
-CRAWLER_HINTS = ("bot", "crawler", "spider", "slurp", "bingpreview")
+# the noise above rather than pretending they do not exist. Most crawlers,
+# including the newer model-training ones, name themselves in one of these
+# ways; the few that do not are caught by IGNORED_AGENTS above.
+CRAWLER_HINTS = (
+    "bot",
+    "crawler",
+    "spider",
+    "slurp",
+    "bingpreview",
+    "ia_archiver",
+    "qwantify",
+    "barkrowler",
+)
 
 
 def should_count(request, response):
@@ -73,6 +126,14 @@ def should_count(request, response):
     if any(hint in agent for hint in IGNORED_AGENTS):
         return False
     if any(hint in agent for hint in CRAWLER_HINTS):
+        return False
+
+    # A browser asking for a page says so: its Accept header lists text/html
+    # ahead of everything else. Scrapers that copy a Chrome user agent
+    # usually still send "*/*", because they are not rendering anything.
+    # Browsers that strip other headers for privacy keep this one — it is
+    # what tells the server which format to send.
+    if "text/html" not in request.META.get("HTTP_ACCEPT", ""):
         return False
 
     # Staff reading their own site would otherwise dominate the numbers.
