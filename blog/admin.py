@@ -228,3 +228,11 @@ class CommentAdmin(admin.ModelAdmin):
     def unapprove_selected(self, request, queryset):
         updated = queryset.update(is_approved=False)
         self.message_user(request, f"{updated} comment(s) hidden.")
+
+
+# The stats page 404s when signed out, deliberately, so the one person
+# allowed in has to be able to find it once signed in. The template is named
+# blog_index.html rather than index.html because a project template of that
+# name extending "admin/index.html" would extend itself: the project
+# directory is searched before the app's.
+admin.site.index_template = "admin/blog_index.html"

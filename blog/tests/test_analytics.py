@@ -392,3 +392,27 @@ class StatsDiscoverabilityTests(TestCase):
         response = self.client.get(reverse("admin:login"))
 
         self.assertNotContains(response, reverse("stats"))
+
+    def test_the_admin_home_page_shows_a_panel_for_it(self):
+        # The header link was too easy to miss.
+        staff = get_user_model().objects.create_user(
+            "owner", password="x", is_staff=True, is_superuser=True
+        )
+        self.client.force_login(staff)
+
+        response = self.client.get(reverse("admin:index"))
+
+        self.assertContains(response, "Readership")
+        self.assertContains(response, "Open stats")
+
+    def test_the_rest_of_the_admin_home_page_survives(self):
+        # block.super, not a replacement: the model lists have to stay.
+        staff = get_user_model().objects.create_user(
+            "owner2", password="x", is_staff=True, is_superuser=True
+        )
+        self.client.force_login(staff)
+
+        response = self.client.get(reverse("admin:index"))
+
+        self.assertContains(response, "Posts")
+        self.assertContains(response, "Comments")

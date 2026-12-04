@@ -1,0 +1,49 @@
+{% extends "admin/index.html" %}
+
+{% comment %}
+A panel on the admin home page pointing at /stats.
+
+Named blog_index.html rather than index.html and wired up through
+AdminSite.index_template: a project template called admin/index.html that
+extends "admin/index.html" would find itself, because the project template
+directory is searched before the app's.
+
+The header link alone proved too easy to miss, which is the whole problem
+this is solving — a page that 404s when signed out has to be obvious once
+signed in.
+{% endcomment %}
+
+{% block content %}
+<div class="blog-stats-panel">
+  <h2>Readership</h2>
+  <p>
+    Which posts are being read, where readers came from, and what they read on
+    — counted on the server, with no tracking script and nothing identifying
+    anybody.
+  </p>
+  <p><a class="blog-stats-panel__link" href="{% url 'stats' %}">Open stats &rarr;</a></p>
+</div>
+{{ block.super }}
+{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  .blog-stats-panel {
+    margin: 0 0 1.5rem 0;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--hairline-color, #e0e0e0);
+    border-radius: 6px;
+    background: var(--darkened-bg, #f8f8f8);
+  }
+  .blog-stats-panel h2 {
+    margin: 0 0 0.4rem 0;
+    font-size: 1rem;
+  }
+  .blog-stats-panel p {
+    margin: 0 0 0.5rem 0;
+  }
+  .blog-stats-panel__link {
+    font-weight: 700;
+  }
+</style>
+{% endblock %}
