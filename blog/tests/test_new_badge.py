@@ -154,8 +154,11 @@ class BadgeCostTests(TestCase):
         make_post("Something", slug="something")
         make_tag("Onsen")
 
+        # The privacy page, not the credits page: credits now queries posts
+        # of its own, to list only photographs still on the site, so it can no
+        # longer stand in for "a page that touches no posts".
         with CaptureQueriesContext(connection) as captured:
-            self.client.get(reverse("photo-credits"))
+            self.client.get(reverse("privacy-page"))
 
         ordered = [q["sql"] for q in captured.captured_queries
                    if "blog_post" in q["sql"] and "published_at" in q["sql"]]

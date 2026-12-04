@@ -38,6 +38,31 @@ CREDIT_ROWS = {
 }
 
 
+class _PhotosOnTheSite:
+    """Pretend the database still holds the pictures the credits name.
+
+    credits.load() now lists only photographs that are actually on the site —
+    crediting one that has been replaced would claim an obligation that no
+    longer exists. These tests are about the file and the page, not about
+    which pictures happen to be stored, so they say "all of them are".
+    """
+
+    def __init__(self, rows):
+        self.names = set()
+        for name in (rows or {}):
+            self.names.add(Path(name).name)
+            self.names.add(Path(name).stem)
+
+    def __enter__(self):
+        self._patch = mock.patch.object(
+            credits, "_stored_filenames", lambda: self.names
+        )
+        self._patch.start()
+
+    def __exit__(self, *exc):
+        self._patch.stop()
+
+
 class _CreditsFile:
     """Point blog.credits at a temporary file for the duration of a test."""
 
@@ -51,9 +76,12 @@ class _CreditsFile:
             path.write_text(json.dumps(self.rows))
         self._patch = mock.patch.object(credits, "ATTRIBUTIONS_PATH", path)
         self._patch.start()
+        self._stored = _PhotosOnTheSite(self.rows)
+        self._stored.__enter__()
         return path
 
     def __exit__(self, *exc):
+        self._stored.__exit__(*exc)
         self._patch.stop()
         self._dir.cleanup()
 
@@ -155,3 +183,33 @@ class CreditsPagePlacementTests(TestCase):
     def test_crawlers_are_told_to_skip_it(self):
         response = self.client.get("/robots.txt")
         self.assertContains(response, "Disallow: /credits")
+
+
+class CreditsFollowTheSiteTests(TestCase):
+    """A credit is for a photograph that is actually on the site.
+
+    Once a borrowed picture is replaced with the owner's own, listing it
+    claims an obligation that no longer exists and points a reader at
+    something they cannot find.
+    """
+
+    def test_a_replaced_photograph_is_no_longer_credited(self):
+        with _CreditsFile(CREDIT_ROWS):
+            with mock.patch.object(credits, "_stored_filenames", lambda: set()):
+                self.assertEqual(credits.load(), [])
+
+    def test_the_ones_still_in_use_are_kept(self):
+        with _CreditsFile(CREDIT_ROWS):
+            with mock.patch.object(credits, "_stored_filenames", lambda: {"beppu.jpg"}):
+                rows = credits.load()
+
+        self.assertEqual([row["file"] for row in rows], ["posts/beppu.jpg"])
+
+    def test_a_renamed_upload_still_matches_on_its_stem(self):
+        # Storage renames on upload: Cloudinary drops the extension and adds
+        # a suffix, so the whole name never matches.
+        with _CreditsFile(CREDIT_ROWS):
+            with mock.patch.object(credits, "_stored_filenames", lambda: {"beppu"}):
+                rows = credits.load()
+
+        self.assertEqual([row["file"] for row in rows], ["posts/beppu.jpg"])

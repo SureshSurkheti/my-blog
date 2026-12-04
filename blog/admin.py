@@ -64,6 +64,45 @@ class CommentInline(admin.TabularInline):
     readonly_fields = ("created_at",)
 
 
+@admin.action(description="Remove the borrowed photographs from selected posts")
+def remove_borrowed_photographs(modeladmin, request, queryset):
+    """Clear the header picture and gallery of each selected post.
+
+    The seeded posts are illustrated with Wikimedia photographs: usable with
+    attribution, but they are on thousands of other sites, which is the
+    opposite of what a travel blog needs. This empties those posts so the
+    owner's own pictures can go in.
+
+    An admin action rather than a management command, because the live
+    database is on Neon and the free tier has no shell: this is the only way
+    to reach it. It is also the right shape for something irreversible —
+    the posts are chosen explicitly, one screen at a time.
+
+    The writing is untouched. Only the pictures go.
+    """
+    from blog.models import PostImage
+
+    posts = list(queryset)
+    gallery = PostImage.objects.filter(post__in=posts)
+    gallery_count = gallery.count()
+    header_count = sum(1 for post in posts if post.image)
+
+    gallery.delete()
+    for post in posts:
+        if post.image:
+            # The field is cleared; the file itself is left in storage, so a
+            # mistake here costs nothing that cannot be put back.
+            post.image = ""
+            post.save(update_fields=["image", "image_width", "image_height"])
+
+    modeladmin.message_user(
+        request,
+        f"Removed {header_count} header picture(s) and {gallery_count} gallery "
+        f"picture(s) from {len(posts)} post(s). The writing is untouched, and "
+        f"the files are still in storage.",
+    )
+
+
 @admin.register(Post)
 class PostAdmin(admin.ModelAdmin):
     list_display = (
@@ -89,7 +128,8 @@ class PostAdmin(admin.ModelAdmin):
         "image_markdown",
     )
     inlines = (PostImageInline, CommentInline)
-    actions = ("publish_selected", "unpublish_selected")
+    actions = ("publish_selected", "unpublish_selected",
+               remove_borrowed_photographs)
     fieldsets = (
         (None, {"fields": ("title", "slug", "excerpt")}),
         (
